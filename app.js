@@ -1,10 +1,27 @@
 const express = require("express");
+const cors = require("cors");
 const { db } = require("./models");
 const tasksRouter = require("./routes/tasks");
 const usersRouter = require("./routes/users");
 
 const app = express();
+const port = process.env.PORT || 3000;
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  "http://localhost:5173",
+].filter(Boolean);
 
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Origin is not allowed by CORS"));
+    },
+  })
+);
 app.use(express.json());
 
 app.get("/", (req, res) => {
@@ -33,8 +50,13 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Something went wrong" });
 });
 
-db.sync().then(() => {
-  app.listen(3000, () => {
-    console.log("Server running on http://localhost:3000");
+db.sync()
+  .then(() => {
+    app.listen(port, () => {
+      console.log(`Server running on port ${port}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Unable to connect to the database:", error);
+    process.exit(1);
   });
-});
